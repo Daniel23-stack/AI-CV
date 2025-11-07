@@ -8,6 +8,9 @@ dist/
 build/
 */build/
 
+# Angular cache
+frontend/.angular/
+
 # Environment files
 .env
 .env.local
