@@ -1,0 +1,125 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SubscriptionTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+  TRIALING
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  password          String
+  subscriptionTier  SubscriptionTier @default(FREE)
+  stripeCustomerId  String?   @unique
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  resumes           Resume[]
+  coverLetters      CoverLetter[]
+  jobDescriptions   JobDescription[]
+  analytics         Analytics[]
+  subscription      Subscription?
+
+  @@map("users")
+}
+
+model Resume {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  content     Json     // Structured resume data
+  templateId  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template    Template? @relation(fields: [templateId], references: [id])
+  coverLetters CoverLetter[]
+
+  @@map("resumes")
+}
+
+model CoverLetter {
+  id              String   @id @default(cuid())
+  userId          String
+  resumeId        String
+  jobDescription  String
+  content         String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume          Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@map("cover_letters")
+}
+
+model Template {
+  id          String   @id @default(cuid())
+  name        String
+  previewUrl  String?
+  config      Json     // Template configuration
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  resumes     Resume[]
+
+  @@map("templates")
+}
+
+model JobDescription {
+  id          String   @id @default(cuid())
+  userId      String
+  text        String
+  embeddings  String?  // Vector embeddings as JSON string
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("job_descriptions")
+}
+
+model Analytics {
+  id        String   @id @default(cuid())
+  userId    String
+  eventType String
+  metadata  Json
+  timestamp DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("analytics")
+}
+
+model Subscription {
+  id                    String             @id @default(cuid())
+  userId                String             @unique
+  stripeSubscriptionId  String             @unique
+  status                SubscriptionStatus
+  currentPeriodEnd      DateTime
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  user                  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
